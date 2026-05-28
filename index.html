@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Solver EDO</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Fraunces:ital,opsz,wght@0,9..144,100..900;1,9..144,100..900&display=swap" rel="stylesheet">
+
+  <script>
+    window.MathJax = {
+      tex: {
+        inlineMath: [["$", "$"], ["\\(", "\\)"]],
+        displayMath: [["\\[", "\\]"]]
+      },
+      svg: {
+        fontCache: "global"
+      }
+    };
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js"></script>
+
+  <style>
+    :root {
+      color-scheme: light;
+
+      --bg: #fff3d5;
+      --surface: #fffaf0;
+      --surface-strong: #f1e4c5;
+
+      --accent: #4d694e;
+      --accent-dark: #354f36;
+      --accent-soft: #6f7f5d;
+
+      --text: #263023;
+      --muted: #58624e;
+
+      --cream-box: #f8efd8;
+      --cream-box-strong: #efe1bd;
+
+      --border: rgba(77, 105, 78, 0.24);
+      --shadow: 0 20px 45px rgba(45, 54, 39, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "DM Sans", system-ui, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(255, 250, 235, 0.95), transparent 38%),
+        linear-gradient(180deg, #fff6dc 0%, #f7edcf 100%);
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(77, 105, 78, 0.10), transparent 50%);
+      pointer-events: none;
+    }
+
+    .container {
+      width: min(1120px, calc(100% - 2rem));
+      margin: 0 auto;
+      padding: 2rem 0 4rem;
+      position: relative;
+      z-index: 1;
+    }
+
+    section {
+      margin-bottom: 1.8rem;
+    }
+
+    .hero {
+      padding: 2.5rem 2rem;
+      border-radius: 32px;
+      background: linear-gradient(135deg, #fff2cf, #f7e9c3);
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(77, 105, 78, 0.20);
+    }
+
+    .hero p {
+      color: #526147;
+      font-weight: 500;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin: 0 0 0.75rem;
+      padding: 0.55rem 1rem;
+      border-radius: 999px;
+      background: #eadfbc;
+      color: var(--accent-dark);
+      font-size: 0.9rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+    }
+
+    h1, h2 {
+      font-family: "Fraunces", Georgia, serif;
+      margin: 0;
+      color: var(--accent-dark);
+    }
+
+    h1 {
+      font-size: clamp(2rem, 3vw, 3.5rem);
+      line-height: 1.05;
+      margin-bottom: 1rem;
+    }
+
+    h2 {
+      font-size: 1.35rem;
+      margin-bottom: 1.2rem;
+    }
+
+    p {
+      line-height: 1.8;
+    }
+
+    strong {
+      color: var(--accent-dark);
+      font-weight: 800;
+    }
+
+    .card {
+      background: rgba(255, 250, 240, 0.96);
+      border: 1px solid var(--border);
+      border-radius: 28px;
+      box-shadow: var(--shadow);
+      padding: 1.8rem;
+      backdrop-filter: blur(14px);
+    }
+
+    label {
+      display: block;
+      margin: 0 0 0.45rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    input, select, button {
+      width: 100%;
+      font: inherit;
+    }
+
+    input, select {
+      border: 1px solid rgba(77, 105, 78, 0.28);
+      border-radius: 16px;
+      padding: 0.95rem 1rem;
+      background: #fffdf7;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+
+    input::placeholder {
+      color: #7f8377;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent-dark);
+      box-shadow: 0 0 0 4px rgba(77, 105, 78, 0.14);
+      background: #ffffff;
+    }
+
+    button {
+      margin-top: 1.5rem;
+      padding: 1rem 1.2rem;
+      border: none;
+      border-radius: 18px;
+      background: var(--accent-dark);
+      color: #fffaf0;
+      cursor: pointer;
+      font-weight: 800;
+      box-shadow: 0 14px 30px rgba(53, 79, 54, 0.22);
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+      background: #2f462f;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.2rem;
+    }
+
+    .form-box {
+      background: #fffdf7;
+      border: 1px solid rgba(77, 105, 78, 0.22);
+      border-radius: 20px;
+      padding: 1.1rem;
+    }
+
+    .full-width {
+      grid-column: 1 / -1;
+    }
+
+    .inputs-extra {
+      margin-top: 1.2rem;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.2rem;
+    }
+
+    #datosTrigExp {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .grid {
+      display: grid;
+      gap: 1.8rem;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    }
+
+    .math-box {
+      min-height: 5rem;
+      display: grid;
+      place-content: center;
+      background: var(--cream-box);
+      border-radius: 18px;
+      border: 1px dashed rgba(77, 105, 78, 0.35);
+      color: var(--accent-dark);
+      font-weight: 600;
+      padding: 1.3rem;
+      text-align: center;
+      overflow-x: auto;
+    }
+
+    .math-box mjx-container {
+      overflow-x: auto;
+      overflow-y: hidden;
+      max-width: 100%;
+    }
+
+    .oculto {
+      display: none;
+    }
+
+    .result {
+      background: linear-gradient(180deg, #fff1c9, #f4e5bd);
+      border: 1px solid rgba(77, 105, 78, 0.28);
+    }
+
+    .result p {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    ol {
+      padding-left: 1.2rem;
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.8;
+    }
+
+    li {
+      margin-bottom: 0.55rem;
+    }
+
+    .nota {
+      margin-top: 1rem;
+      padding: 1rem;
+      border-radius: 18px;
+      background: #f8efd8;
+      border: 1px dashed rgba(77, 105, 78, 0.35);
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    @media (max-width: 700px) {
+      .form-grid,
+      .inputs-extra,
+      #datosTrigExp {
+        grid-template-columns: 1fr;
+      }
+
+      .full-width {
+        grid-column: auto;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .container {
+        width: min(100% - 1rem, 1120px);
+        padding-top: 1rem;
+      }
+
+      section {
+        margin-bottom: 1.3rem;
+      }
+
+      .hero {
+        padding: 1.8rem 1.5rem;
+        border-radius: 24px;
+      }
+
+      .card {
+        padding: 1.4rem;
+        border-radius: 22px;
+      }
+
+      h1 {
+        font-size: 2rem;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <main class="container">
+
+    <section class="hero">
+      <p class="tag">EDO con coeficientes indeterminados</p>
+
+      <h1>Solver interactivo de ecuaciones diferenciales</h1>
+
+      <p>
+        Ingresa una ecuación de la forma:
+        <strong>\(y'' + ay' + by = g(x)\)</strong>
+      </p>
+
+      <div class="nota">
+        El programa muestra el procedimiento matemático paso a paso. No usa funciones automáticas como <strong>dsolve</strong>; desarrolla la ecuación auxiliar, la solución homogénea, la propuesta de solución particular y la sustitución correspondiente.
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Datos de la ecuación</h2>
+
+      <div class="form-grid">
+
+        <div class="form-box">
+          <label>Coeficiente de y'</label>
+          <input type="number" id="a" placeholder="Ejemplo: 4">
+        </div>
+
+        <div class="form-box">
+          <label>Coeficiente de y</label>
+          <input type="number" id="b" placeholder="Ejemplo: 2">
+        </div>
+
+        <div class="form-box full-width">
+          <label>Tipo de g(x)</label>
+          <select id="tipo">
+            <option value="polinomio">Polinomio: Ax² + Bx + C</option>
+            <option value="seno">Trigonométrica: k sen(nx)</option>
+            <option value="coseno">Trigonométrica: k cos(nx)</option>
+            <option value="exponencial">Exponencial: k e^(rx)</option>
+          </select>
+        </div>
+
+      </div>
+
+      <div id="datosPolinomio" class="inputs-extra">
+
+        <div class="form-box">
+          <label>A de Ax²</label>
+          <input type="number" id="A" placeholder="Ejemplo: 2">
+        </div>
+
+        <div class="form-box">
+          <label>B de Bx</label>
+          <input type="number" id="B" placeholder="Ejemplo: -3">
+        </div>
+
+        <div class="form-box">
+          <label>C</label>
+          <input type="number" id="C" placeholder="Ejemplo: 6">
+        </div>
+
+      </div>
+
+      <div id="datosTrigExp" class="inputs-extra oculto">
+
+        <div class="form-box">
+          <label>k</label>
+          <input type="number" id="k" placeholder="Ejemplo: 2">
+        </div>
+
+        <div class="form-box">
+          <label>n o r</label>
+          <input type="number" id="n" placeholder="Ejemplo: 3 o 4">
+        </div>
+
+      </div>
+
+      <button onclick="resolver()">Resolver paso a paso</button>
+    </section>
+
+    <section class="grid">
+
+      <div class="card">
+        <h2>Ecuación ingresada</h2>
+        <div id="ecuacion" class="math-box">Pendiente...</div>
+      </div>
+
+      <div class="card">
+        <h2>Solución homogénea</h2>
+        <div id="homogenea" class="math-box">Pendiente...</div>
+      </div>
+
+    </section>
+
+    <section class="card">
+      <h2>Procedimiento</h2>
+      <ol id="pasos"></ol>
+    </section>
+
+    <section class="card result">
+      <h2>Solución general</h2>
+      <div id="resultado" class="math-box">Pendiente...</div>
+    </section>
+
+  </main>
+
+  <script src="script.js"></script>
+
+</body>
+</html>
